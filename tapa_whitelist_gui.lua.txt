@@ -1,0 +1,707 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+local ViewingPlayer = nil
+local ViewingCharacterConnection = nil
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "SlapWhitelistGUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.DisplayOrder = 100
+ScreenGui.Parent = game:GetService("CoreGui")
+
+-- Botão flutuante para reabrir quando minimizar
+local ReopenButton = Instance.new("TextButton")
+ReopenButton.Name = "ReopenButton"
+ReopenButton.Size = UDim2.new(0, 72, 0, 34)
+ReopenButton.Position = UDim2.new(0, 16, 0.5, -17)
+ReopenButton.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+ReopenButton.BorderSizePixel = 0
+ReopenButton.Text = "TAPA GUI"
+ReopenButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ReopenButton.Font = Enum.Font.GothamBold
+ReopenButton.TextSize = 11
+ReopenButton.Visible = false
+ReopenButton.Active = true
+ReopenButton.Draggable = true
+ReopenButton.ZIndex = 50
+ReopenButton.Parent = ScreenGui
+
+local ReopenCorner = Instance.new("UICorner")
+ReopenCorner.CornerRadius = UDim.new(0, 8)
+ReopenCorner.Parent = ReopenButton
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 320, 0, 428)
+MainFrame.Position = UDim2.new(0.5, -160, 0.5, -214)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 12)
+MainCorner.Parent = MainFrame
+
+local TopLine = Instance.new("Frame")
+TopLine.Size = UDim2.new(1, 0, 0, 3)
+TopLine.Position = UDim2.new(0, 0, 0, 0)
+TopLine.BackgroundColor3 = Color3.fromRGB(0, 140, 255)
+TopLine.BorderSizePixel = 0
+TopLine.Parent = MainFrame
+
+local TitleBar = Instance.new("Frame")
+TitleBar.Size = UDim2.new(1, 0, 0, 36)
+TitleBar.Position = UDim2.new(0, 0, 0, 3)
+TitleBar.BackgroundColor3 = Color3.fromRGB(26, 26, 34)
+TitleBar.BorderSizePixel = 0
+TitleBar.Parent = MainFrame
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Size = UDim2.new(1, -76, 1, 0)
+TitleLabel.Position = UDim2.new(0, 12, 0, 0)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = "TAPA WHITELIST"
+TitleLabel.TextColor3 = Color3.fromRGB(245, 245, 250)
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.TextSize = 14
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.Parent = TitleBar
+
+local MinimizeButton = Instance.new("TextButton")
+MinimizeButton.Name = "MinimizeButton"
+MinimizeButton.Size = UDim2.new(0, 26, 0, 24)
+MinimizeButton.Position = UDim2.new(1, -60, 0.5, -12)
+MinimizeButton.BackgroundColor3 = Color3.fromRGB(45, 45, 58)
+MinimizeButton.BorderSizePixel = 0
+MinimizeButton.Text = "-"
+MinimizeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+MinimizeButton.Font = Enum.Font.GothamBold
+MinimizeButton.TextSize = 16
+MinimizeButton.Parent = TitleBar
+
+local MinCorner = Instance.new("UICorner")
+MinCorner.CornerRadius = UDim.new(0, 6)
+MinCorner.Parent = MinimizeButton
+
+local CloseButton = Instance.new("TextButton")
+CloseButton.Name = "CloseButton"
+CloseButton.Size = UDim2.new(0, 26, 0, 24)
+CloseButton.Position = UDim2.new(1, -30, 0.5, -12)
+CloseButton.BackgroundColor3 = Color3.fromRGB(185, 35, 50)
+CloseButton.BorderSizePixel = 0
+CloseButton.Text = "X"
+CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseButton.Font = Enum.Font.GothamBold
+CloseButton.TextSize = 12
+CloseButton.Parent = TitleBar
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 6)
+CloseCorner.Parent = CloseButton
+
+local BodyContainer = Instance.new("Frame")
+BodyContainer.Name = "BodyContainer"
+BodyContainer.Size = UDim2.new(1, 0, 1, -39)
+BodyContainer.Position = UDim2.new(0, 0, 0, 39)
+BodyContainer.BackgroundTransparency = 1
+BodyContainer.Parent = MainFrame
+
+local SubLabel = Instance.new("TextLabel")
+SubLabel.Size = UDim2.new(1, -24, 0, 18)
+SubLabel.Position = UDim2.new(0, 12, 0, 3)
+SubLabel.BackgroundTransparency = 1
+SubLabel.Text = "Clique no jogador para proteger (não toma tapa)"
+SubLabel.TextColor3 = Color3.fromRGB(160, 160, 175)
+SubLabel.Font = Enum.Font.Gotham
+SubLabel.TextSize = 11
+SubLabel.TextXAlignment = Enum.TextXAlignment.Left
+SubLabel.Parent = BodyContainer
+
+local ListFrame = Instance.new("Frame")
+ListFrame.Size = UDim2.new(1, -20, 0, 232)
+ListFrame.Position = UDim2.new(0, 10, 0, 25)
+ListFrame.BackgroundColor3 = Color3.fromRGB(27, 27, 35)
+ListFrame.BorderSizePixel = 0
+ListFrame.Parent = BodyContainer
+
+local ListCorner = Instance.new("UICorner")
+ListCorner.CornerRadius = UDim.new(0, 10)
+ListCorner.Parent = ListFrame
+
+local ScrollFrame = Instance.new("ScrollingFrame")
+ScrollFrame.Size = UDim2.new(1, -10, 1, -10)
+ScrollFrame.Position = UDim2.new(0, 5, 0, 5)
+ScrollFrame.BackgroundTransparency = 1
+ScrollFrame.BorderSizePixel = 0
+ScrollFrame.ScrollBarThickness = 4
+ScrollFrame.ScrollBarImageColor3 = Color3.fromRGB(0, 140, 255)
+ScrollFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+ScrollFrame.Parent = ListFrame
+
+-- Botões rápidos de proteção
+local ClearProtectBtn = Instance.new("TextButton")
+ClearProtectBtn.Size = UDim2.new(0.5, -14, 0, 26)
+ClearProtectBtn.Position = UDim2.new(0, 10, 0, 265)
+ClearProtectBtn.BackgroundColor3 = Color3.fromRGB(42, 42, 52)
+ClearProtectBtn.BorderSizePixel = 0
+ClearProtectBtn.Text = "PROTEGER NINGUÉM"
+ClearProtectBtn.TextColor3 = Color3.fromRGB(190, 190, 200)
+ClearProtectBtn.Font = Enum.Font.GothamBold
+ClearProtectBtn.TextSize = 10
+ClearProtectBtn.Parent = BodyContainer
+
+local ClearCorner = Instance.new("UICorner")
+ClearCorner.CornerRadius = UDim.new(0, 6)
+ClearCorner.Parent = ClearProtectBtn
+
+local ProtectAllBtn = Instance.new("TextButton")
+ProtectAllBtn.Size = UDim2.new(0.5, -14, 0, 26)
+ProtectAllBtn.Position = UDim2.new(0.5, 4, 0, 265)
+ProtectAllBtn.BackgroundColor3 = Color3.fromRGB(42, 42, 52)
+ProtectAllBtn.BorderSizePixel = 0
+ProtectAllBtn.Text = "PROTEGER TODOS"
+ProtectAllBtn.TextColor3 = Color3.fromRGB(190, 190, 200)
+ProtectAllBtn.Font = Enum.Font.GothamBold
+ProtectAllBtn.TextSize = 10
+ProtectAllBtn.Parent = BodyContainer
+
+local AllCorner = Instance.new("UICorner")
+AllCorner.CornerRadius = UDim.new(0, 6)
+AllCorner.Parent = ProtectAllBtn
+
+-- Botão Button Aura (aperta os botões e some com todas as DisappearingPart a cada 3s)
+local ButtonAuraBtn = Instance.new("TextButton")
+ButtonAuraBtn.Name = "ButtonAuraBtn"
+ButtonAuraBtn.Size = UDim2.new(1, -20, 0, 32)
+ButtonAuraBtn.Position = UDim2.new(0, 10, 0, 297)
+ButtonAuraBtn.BackgroundColor3 = Color3.fromRGB(0, 105, 225)
+ButtonAuraBtn.BorderSizePixel = 0
+ButtonAuraBtn.Text = "Button Aura: OFF"
+ButtonAuraBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ButtonAuraBtn.Font = Enum.Font.GothamBold
+ButtonAuraBtn.TextSize = 12
+ButtonAuraBtn.Parent = BodyContainer
+
+local AuraCorner = Instance.new("UICorner")
+AuraCorner.CornerRadius = UDim.new(0, 8)
+AuraCorner.Parent = ButtonAuraBtn
+
+-- Botão azul TAPA embaixo
+local TapaButton = Instance.new("TextButton")
+TapaButton.Name = "TapaButton"
+TapaButton.Size = UDim2.new(1, -20, 0, 44)
+TapaButton.Position = UDim2.new(0, 10, 0, 335)
+TapaButton.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+TapaButton.BorderSizePixel = 0
+TapaButton.Text = "TAPA"
+TapaButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+TapaButton.Font = Enum.Font.GothamBold
+TapaButton.TextSize = 16
+TapaButton.Parent = BodyContainer
+
+local TapaCorner = Instance.new("UICorner")
+TapaCorner.CornerRadius = UDim.new(0, 10)
+TapaCorner.Parent = TapaButton
+
+local ProtectedPlayers = {}
+local PlayerEntries = {}
+local IsMinimized = false
+local ButtonAuraActive = false
+local ButtonAuraThread = nil
+local BUTTON_AURA_INTERVAL = 3 -- Loop a cada 3 segundos
+
+local TOOL_NAMES = { "NormalSlap", "GoldHand", "GreenHand" }
+local BURST_COUNT = 6
+local OBBY_BUTTONS = { "button", "button2", "button3" }
+
+local function GetTouchPartFromItem(item)
+	if not item then return nil end
+	if item:IsA("BasePart") then
+		return item
+	end
+	if item:IsA("TouchTransmitter") and item.Parent and item.Parent:IsA("BasePart") then
+		return item.Parent
+	end
+	if item:IsA("Model") then
+		return item.PrimaryPart or item:FindFirstChildWhichIsA("BasePart", true)
+	end
+	return item:FindFirstChildWhichIsA("BasePart", true)
+end
+
+local function TriggerTouchOnPart(hrp, part)
+	if not hrp or not part or not part:IsA("BasePart") or not firetouchinterest then return end
+	pcall(function()
+		firetouchinterest(hrp, part, 0)
+		firetouchinterest(hrp, part, 1)
+	end)
+end
+
+local function PressObbyButtonsAndPlatforms()
+	local char = LocalPlayer.Character
+	local hrp = char and (
+		char:FindFirstChild("HumanoidRootPart")
+		or char:FindFirstChild("Torso")
+		or char:FindFirstChild("UpperTorso")
+	)
+	if not hrp or not firetouchinterest then return end
+
+	local obbyFolder = workspace:FindFirstChild("obby")
+	if not obbyFolder then return end
+
+	-- 1. Aperta os 3 botões principais
+	for _, btnName in ipairs(OBBY_BUTTONS) do
+		local rawBtn = obbyFolder:FindFirstChild(btnName)
+		local btnPart = GetTouchPartFromItem(rawBtn)
+		if btnPart then
+			TriggerTouchOnPart(hrp, btnPart)
+		end
+	end
+
+	-- 2. Aciona o TouchInterest de todas as plataformas chamadas "DisappearingPart"
+	for _, obj in ipairs(obbyFolder:GetDescendants()) do
+		if not ButtonAuraActive then break end
+		if obj.Name == "DisappearingPart" then
+			local platPart = GetTouchPartFromItem(obj)
+			if platPart then
+				TriggerTouchOnPart(hrp, platPart)
+			end
+		end
+	end
+end
+
+local function SetButtonAura(state)
+	ButtonAuraActive = state
+
+	if ButtonAuraThread then
+		task.cancel(ButtonAuraThread)
+		ButtonAuraThread = nil
+	end
+
+	if ButtonAuraActive then
+		ButtonAuraBtn.Text = "Button Aura: ON"
+		ButtonAuraBtn.BackgroundColor3 = Color3.fromRGB(0, 175, 255)
+
+		ButtonAuraThread = task.spawn(function()
+			while ButtonAuraActive do
+				PressObbyButtonsAndPlatforms()
+				task.wait(BUTTON_AURA_INTERVAL)
+			end
+		end)
+	else
+		ButtonAuraBtn.Text = "Button Aura: OFF"
+		ButtonAuraBtn.BackgroundColor3 = Color3.fromRGB(0, 105, 225)
+	end
+end
+
+ButtonAuraBtn.MouseButton1Click:Connect(function()
+	SetButtonAura(not ButtonAuraActive)
+end)
+
+local function ResetCameraToSelf()
+	ViewingPlayer = nil
+	if ViewingCharacterConnection then
+		ViewingCharacterConnection:Disconnect()
+		ViewingCharacterConnection = nil
+	end
+	local ownHum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+	if ownHum then
+		Camera.CameraSubject = ownHum
+	end
+end
+
+local function SetMinimizedState(minimized)
+	IsMinimized = minimized
+	BodyContainer.Visible = not minimized
+	MinimizeButton.Text = minimized and "+" or "-"
+	MainFrame.Size = minimized and UDim2.new(0, 320, 0, 39) or UDim2.new(0, 320, 0, 428)
+end
+
+MinimizeButton.MouseButton1Click:Connect(function()
+	SetMinimizedState(not IsMinimized)
+end)
+
+CloseButton.MouseButton1Click:Connect(function()
+	ResetCameraToSelf()
+	MainFrame.Visible = false
+	ReopenButton.Visible = true
+end)
+
+ReopenButton.MouseButton1Click:Connect(function()
+	ReopenButton.Visible = false
+	MainFrame.Visible = true
+	SetMinimizedState(false)
+end)
+
+local function GetThumbnail(userId)
+	local success, thumb = pcall(function()
+		return Players:GetUserThumbnailAsync(userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+	end)
+	return success and thumb or "rbxassetid://0"
+end
+
+local function UpdateEntryVisual(playerName)
+	local data = PlayerEntries[playerName]
+	if not data then return end
+
+	local isProtected = ProtectedPlayers[playerName] == true
+	data.ProtectedBg.Visible = isProtected
+	data.StatusTag.Text = isProtected and "PROTEGIDO" or ""
+end
+
+local function RefreshPlayerList()
+	for _, child in ipairs(ScrollFrame:GetChildren()) do
+		child:Destroy()
+	end
+	PlayerEntries = {}
+
+	local allPlayers = Players:GetPlayers()
+	table.sort(allPlayers, function(a, b)
+		return a.Name:lower() < b.Name:lower()
+	end)
+
+	local yPos = 4
+	for _, target in ipairs(allPlayers) do
+		if target ~= LocalPlayer then
+			local Entry = Instance.new("Frame")
+			Entry.Size = UDim2.new(1, -8, 0, 44)
+			Entry.Position = UDim2.new(0, 4, 0, yPos)
+			Entry.BackgroundColor3 = Color3.fromRGB(36, 36, 46)
+			Entry.BorderSizePixel = 0
+			Entry.Parent = ScrollFrame
+
+			local EntryCorner = Instance.new("UICorner")
+			EntryCorner.CornerRadius = UDim.new(0, 8)
+			EntryCorner.Parent = Entry
+
+			local ProtectedBg = Instance.new("Frame")
+			ProtectedBg.Size = UDim2.new(1, 0, 1, 0)
+			ProtectedBg.BackgroundColor3 = Color3.fromRGB(185, 35, 50)
+			ProtectedBg.BorderSizePixel = 0
+			ProtectedBg.Visible = ProtectedPlayers[target.Name] == true
+			ProtectedBg.ZIndex = 1
+			ProtectedBg.Parent = Entry
+
+			local PBCorner = Instance.new("UICorner")
+			PBCorner.CornerRadius = UDim.new(0, 8)
+			PBCorner.Parent = ProtectedBg
+
+			local Avatar = Instance.new("ImageLabel")
+			Avatar.Size = UDim2.new(0, 32, 0, 32)
+			Avatar.Position = UDim2.new(0, 6, 0.5, -16)
+			Avatar.BackgroundColor3 = Color3.fromRGB(50, 50, 62)
+			Avatar.BorderSizePixel = 0
+			Avatar.Image = GetThumbnail(target.UserId)
+			Avatar.ZIndex = 2
+			Avatar.Parent = Entry
+
+			local AvatarCorner = Instance.new("UICorner")
+			AvatarCorner.CornerRadius = UDim.new(0, 6)
+			AvatarCorner.Parent = Avatar
+
+			local NameLabel = Instance.new("TextLabel")
+			NameLabel.Size = UDim2.new(1, -152, 1, 0)
+			NameLabel.Position = UDim2.new(0, 44, 0, 0)
+			NameLabel.BackgroundTransparency = 1
+			NameLabel.Text = target.DisplayName ~= target.Name
+				and (target.DisplayName .. " (@" .. target.Name .. ")")
+				or target.Name
+			NameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+			NameLabel.Font = Enum.Font.GothamSemibold
+			NameLabel.TextSize = 12
+			NameLabel.TextXAlignment = Enum.TextXAlignment.Left
+			NameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+			NameLabel.ZIndex = 2
+			NameLabel.Parent = Entry
+
+			local StatusTag = Instance.new("TextLabel")
+			StatusTag.Size = UDim2.new(0, 58, 1, 0)
+			StatusTag.Position = UDim2.new(1, -108, 0, 0)
+			StatusTag.BackgroundTransparency = 1
+			StatusTag.Text = ProtectedPlayers[target.Name] and "PROTEGIDO" or ""
+			StatusTag.TextColor3 = Color3.fromRGB(255, 220, 220)
+			StatusTag.Font = Enum.Font.GothamBold
+			StatusTag.TextSize = 8
+			StatusTag.TextXAlignment = Enum.TextXAlignment.Right
+			StatusTag.ZIndex = 2
+			StatusTag.Parent = Entry
+
+			local ViewBtn = Instance.new("TextButton")
+			ViewBtn.Name = "ViewBtn"
+			ViewBtn.Size = UDim2.new(0, 44, 0, 26)
+			ViewBtn.Position = UDim2.new(1, -50, 0.5, -13)
+			ViewBtn.BackgroundColor3 = ViewingPlayer == target and Color3.fromRGB(0, 140, 255) or Color3.fromRGB(52, 52, 66)
+			ViewBtn.BorderSizePixel = 0
+			ViewBtn.Text = ViewingPlayer == target and "Back" or "View"
+			ViewBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+			ViewBtn.Font = Enum.Font.GothamBold
+			ViewBtn.TextSize = 10
+			ViewBtn.ZIndex = 4
+			ViewBtn.Parent = Entry
+
+			local ViewCorner = Instance.new("UICorner")
+			ViewCorner.CornerRadius = UDim.new(0, 6)
+			ViewCorner.Parent = ViewBtn
+
+			ViewBtn.MouseButton1Click:Connect(function()
+				if ViewingPlayer == target then
+					ResetCameraToSelf()
+					for _, entryData in pairs(PlayerEntries) do
+						if entryData.ViewBtn then
+							entryData.ViewBtn.Text = "View"
+							entryData.ViewBtn.BackgroundColor3 = Color3.fromRGB(52, 52, 66)
+						end
+					end
+					return
+				end
+
+				for _, entryData in pairs(PlayerEntries) do
+					if entryData.ViewBtn then
+						entryData.ViewBtn.Text = "View"
+						entryData.ViewBtn.BackgroundColor3 = Color3.fromRGB(52, 52, 66)
+					end
+				end
+
+				if ViewingCharacterConnection then
+					ViewingCharacterConnection:Disconnect()
+					ViewingCharacterConnection = nil
+				end
+
+				local char = target.Character
+				local hum = char and char:FindFirstChildOfClass("Humanoid")
+				if not hum then return end
+
+				ViewingPlayer = target
+				Camera.CameraSubject = hum
+				ViewBtn.Text = "Back"
+				ViewBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 255)
+
+				ViewingCharacterConnection = target.CharacterAdded:Connect(function(newChar)
+					local newHum = newChar:WaitForChild("Humanoid", 10)
+					if newHum and ViewingPlayer == target then
+						Camera.CameraSubject = newHum
+					end
+				end)
+			end)
+
+			local ClickBtn = Instance.new("TextButton")
+			ClickBtn.Size = UDim2.new(1, -56, 1, 0)
+			ClickBtn.Position = UDim2.new(0, 0, 0, 0)
+			ClickBtn.BackgroundTransparency = 1
+			ClickBtn.Text = ""
+			ClickBtn.ZIndex = 3
+			ClickBtn.Parent = Entry
+
+			ClickBtn.MouseButton1Click:Connect(function()
+				if ProtectedPlayers[target.Name] then
+					ProtectedPlayers[target.Name] = nil
+				else
+					ProtectedPlayers[target.Name] = true
+				end
+				UpdateEntryVisual(target.Name)
+			end)
+
+			PlayerEntries[target.Name] = {
+				ProtectedBg = ProtectedBg,
+				StatusTag = StatusTag,
+				ViewBtn = ViewBtn,
+			}
+
+			yPos = yPos + 50
+		end
+	end
+
+	ScrollFrame.CanvasSize = UDim2.new(0, 0, 0, yPos + 4)
+end
+
+ClearProtectBtn.MouseButton1Click:Connect(function()
+	ProtectedPlayers = {}
+	for name, _ in pairs(PlayerEntries) do
+		UpdateEntryVisual(name)
+	end
+end)
+
+ProtectAllBtn.MouseButton1Click:Connect(function()
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer then
+			ProtectedPlayers[player.Name] = true
+			UpdateEntryVisual(player.Name)
+		end
+	end
+end)
+
+-- Lógica das mãos e do tapa
+local function FindToolsByName(toolName)
+	local found = {}
+	local seen = {}
+
+	local containers = {
+		workspace:FindFirstChild(LocalPlayer.Name),
+		LocalPlayer.Character,
+		LocalPlayer:FindFirstChild("Backpack"),
+	}
+
+	for _, container in ipairs(containers) do
+		if container then
+			local tool = container:FindFirstChild(toolName)
+			if tool and not seen[tool] then
+				seen[tool] = true
+				table.insert(found, tool)
+			end
+		end
+	end
+
+	return found
+end
+
+local function GetAllSlapTools()
+	local tools = {}
+	for _, name in ipairs(TOOL_NAMES) do
+		for _, tool in ipairs(FindToolsByName(name)) do
+			table.insert(tools, tool)
+		end
+	end
+	return tools
+end
+
+local function GetToolParts(tool)
+	local parts = {}
+	local handle = tool:FindFirstChild("Handle")
+	local stick = tool:FindFirstChild("stick")
+
+	if handle and handle:IsA("BasePart") then
+		table.insert(parts, handle)
+	end
+	if stick and stick:IsA("BasePart") then
+		table.insert(parts, stick)
+	end
+
+	for _, desc in ipairs(tool:GetDescendants()) do
+		if desc:IsA("BasePart") and desc ~= handle and desc ~= stick then
+			table.insert(parts, desc)
+		end
+	end
+
+	return parts
+end
+
+local function GetTargetParts(char)
+	local targetParts = {}
+	local names = { "HumanoidRootPart", "Torso", "UpperTorso", "LowerTorso", "Head" }
+
+	for _, partName in ipairs(names) do
+		local p = char:FindFirstChild(partName)
+		if p and p:IsA("BasePart") then
+			table.insert(targetParts, p)
+		end
+	end
+
+	if #targetParts == 0 then
+		for _, desc in ipairs(char:GetDescendants()) do
+			if desc:IsA("BasePart") then
+				table.insert(targetParts, desc)
+				if #targetParts >= 3 then break end
+			end
+		end
+	end
+
+	return targetParts
+end
+
+local function TouchPart(targetPart, toolPart)
+	if not targetPart or not toolPart or not firetouchinterest then return end
+
+	pcall(function()
+		firetouchinterest(targetPart, toolPart, 0)
+		task.wait(0.005)
+		firetouchinterest(targetPart, toolPart, 1)
+	end)
+end
+
+local function PrepareTool(tool)
+	local remote = tool:FindFirstChild("Remote")
+	local handle = tool:FindFirstChild("Handle")
+	local weld = handle and handle:FindFirstChild("WeldConstraint")
+
+	if weld and weld:IsA("WeldConstraint") then
+		pcall(function()
+			weld.Enabled = true
+		end)
+	end
+
+	return {
+		tool = tool,
+		remote = remote,
+		parts = GetToolParts(tool),
+	}
+end
+
+local function SlapPlayer(player, preparedTools)
+	if not player or player == LocalPlayer or ProtectedPlayers[player.Name] then return end
+	local char = player.Character
+	if not char then return end
+
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then return end
+
+	local targetParts = GetTargetParts(char)
+	if #targetParts == 0 then return end
+
+	local primaryTarget = targetParts[1]
+
+	for _ = 1, BURST_COUNT do
+		if ProtectedPlayers[player.Name] then break end
+		for _, data in ipairs(preparedTools) do
+			if data.remote and data.remote:IsA("RemoteEvent") then
+				pcall(function()
+					data.remote:FireServer("LeftDown")
+				end)
+			end
+
+			for _, toolPart in ipairs(data.parts) do
+				TouchPart(primaryTarget, toolPart)
+			end
+		end
+	end
+end
+
+TapaButton.MouseButton1Click:Connect(function()
+	local rawTools = GetAllSlapTools()
+	if #rawTools == 0 then return end
+
+	local preparedTools = {}
+	for _, t in ipairs(rawTools) do
+		table.insert(preparedTools, PrepareTool(t))
+	end
+
+	TweenService:Create(TapaButton, TweenInfo.new(0.1), { BackgroundColor3 = Color3.fromRGB(0, 175, 255) }):Play()
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer and not ProtectedPlayers[player.Name] then
+			task.spawn(function()
+				SlapPlayer(player, preparedTools)
+			end)
+		end
+	end
+
+	task.delay(0.12, function()
+		if TapaButton and TapaButton.Parent then
+			TweenService:Create(TapaButton, TweenInfo.new(0.15), { BackgroundColor3 = Color3.fromRGB(0, 120, 255) }):Play()
+		end
+	end)
+end)
+
+Players.PlayerAdded:Connect(RefreshPlayerList)
+Players.PlayerRemoving:Connect(function(player)
+	ProtectedPlayers[player.Name] = nil
+	if ViewingPlayer == player then
+		ResetCameraToSelf()
+	end
+	RefreshPlayerList()
+end)
+
+RefreshPlayerList()
